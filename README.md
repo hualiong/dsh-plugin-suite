@@ -1,16 +1,13 @@
 # @hualiong/dsh-plugin-suite
 
-一个**安装单元 + 一层补丁**：本包自身不含任何代码，只声明四个原本独立的 DSH 插件（MCP 管理器、会话删除、QQ 机器人、费用计量）外加一个支撑件（OAuth MCP 桥，**归在 MCP 管理器名下**）为依赖，并把四个组件的行插入 profile 的组合树（OAuth 桥只装、不带行 —— 服务器行由你添加，见下）。
+一个**安装单元 + 一层补丁**：本包自身不含任何代码，只声明两个原本独立的 DSH 插件（会话删除、费用计量）为依赖，并把这两行组件行插入 profile 的组合树。`2.2.0` 起剔除两个组件：**MCP 管理器（连同其 OAuth MCP 桥）与 QQ 机器人**，详见下文 `2.2.0` 的变化。
 
 | 行 id | 包 | 宿主 | 浏览器 UI |
 | --- | --- | --- | --- |
-| `mcp-manager` | `@hualiong/dsh-mcp-manager` | MCP 面板的 HTTP/SSE 载体，读写 profile patch 文件 | 设置面板 “MCP” 小节 |
 | `chameleon-session-delete` | `@hualiong/dsh-session-delete` | `POST /__chameleon/session/delete` 及其删除链路 | 侧栏会话菜单项 + 确认弹窗 |
-| `hualiong-dsh-qq-bot` | `@hualiong/dsh-qq-bot` | QQ 私聊 ↔ 会话桥：绑定、`/new`、最终答案回传、`send_qq_message` 工具、机器人配置与状态 | 设置页「QQ机器人」+ 侧栏会话菜单「绑定QQ会话」+ 会话行 QQ 标记 |
-| （套件**不预置**服务器行） | `@hualiong/dsh-oauth-mcp-client` | OAuth 授权的 Streamable HTTP MCP 客户端桥，**每个服务器一行**；它是 MCP 管理器面板的支撑件（面板里选 OAuth 用的就是它），**不单独算一个组件**；装好了，但它自己不会启动任何服务器 | 无 |
 | `cost-lite`（默认 `disabled: true`） | `@hualiong/dsh-cost-lite` | `GET /__cost-lite/usage?sessionId=…` 的计费快照 | 输入框停靠栏的会话费用徽标 + 助手消息操作行的单轮徽标 |
 
-四个组件（外加作为 MCP 管理器支撑件的 OAuth 桥）仍然是各自独立的包、各自拥有自己的 `./client` 浏览器产物、各自的 fiber：可单独启停、删除或重排，互不影响。
+两个组件仍然是各自独立的包、各自拥有自己的 `./client` 浏览器产物、各自的 fiber：可单独启停、删除或重排，互不影响。
 
 ## 为什么是「聚合包」而不是「单包合并」
 
@@ -24,8 +21,8 @@ DSH 插件详细页的组件行元数据是按**该行声明的模块标识**去
 ## 目录
 
 ```
-package.json        依赖四个组件包 + OAuth 桥；dsh.bundle.patch = ./cordis.patch.yml；无 icon（用默认图标）
-cordis.patch.yml    bundle 层：一个 insert，插入四行（mcp-manager / session-delete / qq-bot / cost-lite；cost-lite 默认 disabled）
+package.json        依赖两个组件包；dsh.bundle.patch = ./cordis.patch.yml；无 icon（用默认图标）
+cordis.patch.yml    bundle 层：一个 insert，插入两行（session-delete / cost-lite；cost-lite 默认 disabled）
 locale/en.json      套件卡片的显示名（英文 meta.title / meta.description；锚点文件，必须存在）
 locale/zh.json      套件卡片的显示名（中文）
 README.md
@@ -48,7 +45,7 @@ dsh plugin --profile desktop add @hualiong/dsh-plugin-suite
 ```jsonc
 {
   "dependencies": {
-    "@hualiong/dsh-plugin-suite": "^1.4.2"
+    "@hualiong/dsh-plugin-suite": "^2.2.0"
   },
   "dsh": { "profile": { "bundles": [ /* …, */ "@hualiong/dsh-plugin-suite" ] } }
 }
@@ -66,97 +63,64 @@ dsh plugin --profile desktop add @hualiong/dsh-plugin-suite
 ```
 
 ```powershell
-# 五个包（四个组件 + OAuth 桥）由本包声明为 dependencies，先装进本包自己的 node_modules
+# 两个包（两个组件）由本包声明为 dependencies，先装进本包自己的 node_modules
 pnpm install --dir C:/Users/64261/Desktop/Workspace/dsh-plugin-suite
 dsh plugin --profile desktop install     # 或 pnpm install（profile 目录内）
 ```
 
-`bundles` 里的顺序即组合顺序；本包自带 `cordis.patch.yml` 会在其中插入下面四行。
-**本包不预置任何 MCP 服务器行** —— OAuth 桥装好了，但服务器行要你自己加（MCP 面板，或 profile 的 `insert:`）。
+`bundles` 里的顺序即组合顺序；本包自带 `cordis.patch.yml` 会在其中插入下面两行。
 
-profile 只依赖本包即可，**不要再单独依赖这五个包**：
+profile 只依赖本包即可，**不要再单独依赖这两个包**：
 
-- 运行时按「已选中 bundle 的依赖闭包」解析组件（`@deepseek-ai/dsh-app-boot/lib/index.js:819-822` 的 `collectProfileScopePackages`；请求按声明者目录查找，见 `profile-resolution-bootstrap.js:205-211` 的 `packageSearchPaths`），所以本包 `node_modules` 里的五份副本就够用。
-- 插件页的「已安装」列表 = `dsh.profile.bundles` ∪ profile 的 `dependencies` ∪ 安装自带依赖（`@deepseek-ai/dsh-plugin-manager/lib/index.js:1459-1469`）。凡是声明了 `dsh.bundle.patch` 的依赖都会占一张卡 —— 在 profile 里再依赖这五个包，插件页就会多出五张卡（且开关处于「未选中」状态）。
+- 运行时按「已选中 bundle 的依赖闭包」解析组件（`@deepseek-ai/dsh-app-boot/lib/index.js:819-822` 的 `collectProfileScopePackages`；请求按声明者目录查找，见 `profile-resolution-bootstrap.js:205-211` 的 `packageSearchPaths`），所以本包 `node_modules` 里的两份副本就够用。
+- 插件页的「已安装」列表 = `dsh.profile.bundles` ∪ profile 的 `dependencies` ∪ 安装自带依赖（`@deepseek-ai/dsh-plugin-manager/lib/index.js:1459-1469`）。凡是声明了 `dsh.bundle.patch` 的依赖都会占一张卡 —— 在 profile 里再依赖这两个包，插件页就会多出两张卡（且开关处于「未选中」状态）。
 - 改动 profile 的 `dependencies` 后必须**重启 DSH**：运行时解析器拒绝热替换，会报 `profile resolution: removing local package … requires a process restart`（`profile-resolution-bootstrap.js:258`）。
-- 想让五个包的**本地源码改动即时生效**时，把五条 `link:` 加回 profile 的 `dependencies`（插件页会重新出现那五张卡），改完再删掉。
+- 想让两个包的**本地源码改动即时生效**时，把两条 `link:` 加回 profile 的 `dependencies`（插件页会重新出现那两张卡），改完再删掉。
 
 ## 行长什么样
 
 ```yaml
 # 包自带层（cordis.patch.yml）
 - insert:
-    - id: mcp-manager
-      name: '@hualiong/dsh-mcp-manager'
     - id: chameleon-session-delete
       name: '@hualiong/dsh-session-delete'
-    # 默认启用：没有机器人凭据时它只是待命（日志「尚未配置 QQ 机器人。」），
-    # 在「设置 → QQ机器人」配好 AppID/Secret 才开始连接
-    - id: hualiong-dsh-qq-bot
-      name: '@hualiong/dsh-qq-bot'
-      config:
-        toolEnabled: true
     # 默认禁用：计费是 opt-in，装套件不改变会话显示
     - id: cost-lite
       name: '@hualiong/dsh-cost-lite'
       disabled: true
-# 注意：这里没有 MCP 服务器行。OAuth 桥（@hualiong/dsh-oauth-mcp-client）是依赖、已经装好，
-# 但“行”才是启动服务器的东西 —— 预置一条就等于给每个装套件的 profile 塞一台没人要的服务器。
-# 要用时在设置 → MCP 面板点“新增”，或自己插一条（形状见下）。
 ```
 
 profile 自己的 patch 文件按 id 覆盖这些行来补配置 / 打开开关（patch 会替换该行的**整个** `config`，所以要把它拥有的键写全）。
 profile patch 是最后一层，它写的 `disabled` 最终生效 —— 例如套件把 `cost-lite` 默认关掉，而这个 profile 要打开它：
 
 ```yaml
-- id: mcp-manager
-  name: '@hualiong/dsh-mcp-manager'
-  config:
-    patchFile: C:\Users\64261\.dsh\profiles\desktop\cordis.patch.yml
-  disabled: false
-
 - id: cost-lite
   name: '@hualiong/dsh-cost-lite'
   disabled: false          # 这个 profile 打开计费
-
-# 套件不预置 MCP 服务器行，所以服务器行要自己插（MCP 面板的“新增”替你写的就是这个形状）
-- insert:
-    - id: oauth-mcp-cloudflare
-      name: '@hualiong/dsh-oauth-mcp-client'
-      config:
-        serverName: Cloudflare
-        url: https://mcp.cloudflare.com/mcp
-        credentialRef: CLOUDFLARE_MCP_OAUTH
-        callbackPort: 45871
-        authorizationTimeoutMs: 600000
-        failOnStartupError: false
 ```
 
 ## 显示名称（中英双语）
 
 DSH 读取显示元数据的方式是：先把 `${包名}/locale/en.json` 当作**锚点**解析，再扫描该文件所在目录下所有 `*.json` 作为各语言词典；
 显示时 `ctx.locale.resolveText(text)` 以 **`en` 键作为兜底种子**，再沿当前语言的回退链查找。
-所以六个包都提供规范的 `locale/en.json`（英文）+ `locale/zh.json`（中文），并按当前界面语言显示：
+所以三个包（套件 + 两个组件）都提供规范的 `locale/en.json`（英文）+ `locale/zh.json`（中文），并按当前界面语言显示：
 
 | 包 | 详细页标题（zh / en） | 图标 |
 | --- | --- | --- |
 | `@hualiong/dsh-plugin-suite` | DSH 插件套件 / DSH Plugin Suite | 无（默认图标） |
-| `@hualiong/dsh-mcp-manager` | MCP 管理器 / MCP Manager | 无（默认图标） |
-| `@hualiong/dsh-oauth-mcp-client` | OAuth MCP 客户端 / OAuth MCP Client | 无（默认图标） |
 | `@hualiong/dsh-session-delete` | 会话删除 / Session Delete | 无（默认图标） |
-| `@hualiong/dsh-qq-bot` | QQ机器人 / QQ Robot | `icon.svg`（QQ 机器人图标） |
 | `@hualiong/dsh-cost-lite` | 费用计量 / Cost Meter | 无（默认图标） |
 
 * 改标题/描述：编辑对应包的 `locale/en.json`（英文）与 `locale/zh.json`（中文）的 `meta.title` / `meta.description`；
   新增语言 = 在同目录再加一份 `<lang>.json`（文件名必须是合法语言 id），`en` 必须始终存在；
-* 这些文件必须能被解析到 —— 五个包都导出 `"./package.json"`、`"./locale/en.json"`、`"./locale/zh.json"`；
+* 这些文件必须能被解析到 —— 三个包都导出 `"./package.json"`、`"./locale/en.json"`、`"./locale/zh.json"`；
   套件包**有意不声明 `exports`**，因此 `${包名}/package.json`、`${包名}/locale/*.json` 与 `${包名}/cordis.patch.yml` 都能按路径解析；
-* 六个包里只有 `@hualiong/dsh-qq-bot` 声明了 `icon`（`./icon.svg`），其余五张卡与各自的行都用默认图标。
+* 三个包都没有声明 `icon`，卡片与各自的行都用默认图标。
 
 ## 单独启停 / 卸载
 
 * **停用某个组件**：在 profile patch 里给该行加/改最后一条匹配覆盖项的 `disabled: true`，或直接删掉该行
-  （`cost-lite` 默认 `disabled: true`，其它三行默认启用；套件不预置 MCP 服务器行，服务器行完全由你添加/删除）。
+  （`cost-lite` 默认 `disabled: true`，`chameleon-session-delete` 行默认启用）。
 * **停用整包**：把 `@hualiong/dsh-plugin-suite` 从 `dsh.profile.bundles` 移除（依赖可保留，官方推荐的“关闭保留依赖”语义）。
   本机 desktop profile 就是这么停用原来那几个独立插件的：旧包仍在 `dependencies`，但不在 `bundles` 里。
 * **卸载**：先移出 `bundles`，再 `pnpm remove`。
@@ -167,16 +131,17 @@ DSH 读取显示元数据的方式是：先把 `${包名}/locale/en.json` 当作
 
 | 段 | 含义 | 什么时候动 |
 | --- | --- | --- |
-| `X` 首位 | 聚合形态本身 | **非大幅重构不动**。套件整个换一种组织方式（不再是「一个安装单元 + N 个组件行」）才 +1 |
-| `Y` 中间位 | **套件包含多少个组件** | 组件增删时跟着组件数走。现在 4 个组件（MCP 管理器、会话删除、QQ 机器人、费用计量），所以是 `4`；加一个组件就是 `1.5.0`，减一个就是 `1.3.0` |
+| `X` 首位 | 聚合形态本身 | **非大幅重构不动**。套件整个换一种组织方式（不再是「一个安装单元 + N 个组件行」）、或组件剔除对既有消费者构成 breaking 时 +1（`2.2.0` 即后者的首例） |
+| `Y` 中间位 | **套件包含多少个组件** | 组件增删时跟着组件数走。现在 2 个组件（会话删除、费用计量），所以首位 2 里是 `2.2.x`；加一个组件就是 `2.3.0`，减一个就是 `2.1.0` |
 | `Z` 末位 | 发包迭代 | **每次发包 +1**。任何一个组件升级、或套件自身（行、文案、依赖范围）有改动就发一版；哪怕这一次有一大堆组件一起更新，也只 +1 |
 
 所以 `1.3.3 → 1.4.0` 读作：聚合形态没变、组件从 3 个增到 4 个（新增 QQ 机器人）、所以中间位 +1。
+`1.4.2 → 2.2.0` 读作：剔除 MCP 管理器（含其 OAuth 桥）与 QQ 机器人两个组件，对仍在为这些行写 profile 覆盖的消费者是 breaking 变化，首位 +1；中间位继续按组件数 = `2`。按旧规则本该叫 `1.2.0`，但那个号曾误发撤回、被 npm 永久占用，正好由首位升档绕开。
 如果某次只改了文档、没有功能变化，仍然算一次发包、仍然 +1 —— 末位就是发包计数器。
 
 ## 发布（npm）
 
-六个包的 registry 现状（查询于 2026-10-24）：
+六个包的 registry 现状（查询于 2026-10-24；`2.2.0` 起套件只捆绑 `dsh-session-delete` 与 `dsh-cost-lite`，其余三行保留作历史记录）：
 
 | 包 | registry | 发布方式 |
 | --- | --- | --- |
@@ -202,7 +167,7 @@ npm publish --access public --provenance
 ```
 
 套件自己的 `publish.yml` 在发布前还会校验内容：`cordis.patch.yml` / `locale/{en,zh}.json` / `README.md` / `LICENSE` 必须存在，
-且 `cordis.patch.yml` 里 `name: '@hualiong/` 的出现次数不得少于 4（当前正好 4 行；注释里的示例故意写成占位符，免得把这条检查喂饱）。
+且 `cordis.patch.yml` 里 `name: '@hualiong/` 的出现次数不得少于 2（当前正好 2 行）。
 
 发布姿势：**版本号写进 `package.json` → 打同名 tag → 推 tag 触发 CI → 用 gh 观察**（**不建 GitHub Release**）：
 
@@ -223,6 +188,20 @@ gh run watch --repo hualiong/dsh-plugin-suite $(gh run list --repo hualiong/dsh-
 命令行等价物 `npm trust github <包名> --file publish.yml --repo hualiong/<repo> --allow-publish` 也可，
 但它属于账号变更操作、**必须交互式 2FA**（bypass-2FA token 会被 npm 拒绝），只能由账号主人执行一次。
 绑定好之后**不要再配 `NPM_TOKEN` secret**，也不要把 bypass-2FA token 交给 CI。
+
+`2.2.0` 的内容变化：
+
+* **剔除两个组件：MCP 管理器与 QQ 机器人**。`cordis.patch.yml` 不再插入 `mcp-manager` 与 `hualiong-dsh-qq-bot` 行；
+  `@hualiong/dsh-mcp-manager`、`@hualiong/dsh-qq-bot`、以及原本归在 MCP 管理器名下的支撑包
+  `@hualiong/dsh-oauth-mcp-client` 一并从 `dependencies` 移除。套件只剩会话删除与费用计量两个组件。
+* 被剔除的三个包仍在 npm 独立发布，功能不受影响：还需要 MCP 面板 / QQ 桥 / OAuth 桥的 profile，
+  把对应包**作为独立组件安装**并登记进 `dsh.profile.bundles`（行由组件包自带的 bundle 层插入；
+  OAuth 桥依旧只依赖 + 自己写服务器行）。
+* **breaking change**：profile patch 里为 `mcp-manager`、`hualiong-dsh-qq-bot` 写过的覆盖项从此匹配不到套件行，
+  需要自行清理；`permission` 之外本包无行为迁移。
+* `keywords`、中英文卡片文案与本文档同步为「两个组件」；`publish.yml` 的行数门槛由 `rows < 4` 改为 `rows < 2`。
+* `pnpm-workspace.yaml` 删去 mcp-manager / oauth-mcp-client / qq-bot 的 `minimumReleaseAgeExclude` 条目、
+  补 `@hualiong/dsh-plugin-suite@2.2.0`；`pnpm-lock.yaml` 以 `pnpm install --lockfile-only` 重生成。
 
 `1.4.2` 的内容变化：
 
@@ -324,14 +303,18 @@ suite 6 项（`cordis.patch.yml`、`package.json`、`README.md`、`LICENSE`、`l
 
 ```jsonc
 {
-  "dependencies": { "@hualiong/dsh-plugin-suite": "1.4.0" },
+  "dependencies": { "@hualiong/dsh-plugin-suite": "2.2.0" },
   "dsh": { "profile": { "bundles": [ /* …, */ "@hualiong/dsh-plugin-suite" ] } }
 }
 ```
 
-即可 —— 五个包会被套件的 `dependencies` 自动拉进来，不必逐个安装。
+即可 —— 两个包（会话删除、费用计量）会被套件的 `dependencies` 自动拉进来，不必逐个安装。
 
 ## 从原来的独立插件迁移
+
+`2.2.0` 起，套件只再插入 `chameleon-session-delete` 与 `cost-lite` 两行；下表保留的是 1.x 时代从独立形态
+迁入套件的映射关系，其中 `mcp-manager`、`hualiong-dsh-qq-bot` 与 OAuth 服务器行在 `2.2.0` 后**不再由套件提供**
+（组件本身照常单独安装使用）。
 
 | 原行 | 新行 |
 | --- | --- |
@@ -343,6 +326,15 @@ suite 6 项（`cordis.patch.yml`、`package.json`、`README.md`、`LICENSE`、`l
 
 ## 验证记录
 
+* **`2.2.0` 变更核验（本机，2026-12-13，随 tag 发布）**：
+  * `cordis.patch.yml` 整文件重写：只剩 `chameleon-session-delete` 与 `cost-lite`（+ `disabled: true`）两行，
+    `name: '@hualiong/` 计数 = 2（workflow 门槛已同步为 `rows < 2`）；YAML 可解析。
+  * `package.json`：`version = 2.2.0`，`dependencies` 只剩 cost-lite / session-delete，`keywords` 已去
+    mcp / mcp-manager / oauth / qq-bot / qqbot；与 `locale/{en,zh}.json` 一并通过 JSON 解析。
+  * `pnpm-workspace.yaml` 删去被移除包的 exclude 条目、补 `@hualiong/dsh-plugin-suite@2.2.0`；
+    `pnpm install --lockfile-only` 重生成 `pnpm-lock.yaml`，其中已无 mcp-manager / qq-bot / oauth-mcp-client
+    及 `@tencent-connect/*` 等传递依赖。
+  * 全仓 grep `mcp|qq|oauth`：除历史 changelog 与验证记录条目外，「现状」章节无残留。
 * **`1.4.0` 发布与发布后复验（本机，2026-10-18）**：
   * `git tag v1.4.0` → CI run `39129448891` 成功（npm job 20s），带 provenance `logIndex=3311439790`，tarball **6 个文件**
     （`sha512-bRs2sgHPY3v0Z…qf1y9T0bQSgsg==`，与 CI 日志里的 integrity 一致）。
@@ -451,18 +443,7 @@ suite 6 项（`cordis.patch.yml`、`package.json`、`README.md`、`LICENSE`、`l
   2026-10-13T16:11:52.000Z, within the minimumReleaseAge cutoff (2026-10-13T15:49:04.687Z)` ⇒ 退出码 1、`node_modules` 不生成。
   `pnpm-workspace.yaml` 里的 `minimumReleaseAgeExclude` 对**校验阶段**不一定生效（它能放行 `--lockfile-only` 的解析）。
   等一两天（超过策略窗口）或临时放宽该策略即可。
-* OAuth 桥是「每个服务器一行」，**套件不预置任何服务器行**（`1.3.1` 起）：装完套件不会多出任何 MCP 服务器，
-  要用 Cloudflare 或别的服务器，就在「设置 → MCP」面板点“新增”，或在 profile 的 `insert:` 里自己写一条。
-  `@hualiong/dsh-mcp-manager` 自己不带任何服务器配置（它的 README 里出现 `oauth-mcp-cloudflare` 只是 `credentialRef` 推导示例）。
-* 插件页的「包含的组件」是按**行**计数的，所以套件卡片显示 **4 个**组件（MCP 管理器 / 会话删除 / QQ 机器人 / 费用计量）。
-  OAuth 桥归在 MCP 管理器名下、不作为独立组件出现（原因见 `1.3.2`），因此它没有自己的开关；
-  真正决定它启不启用的是你为每台服务器写的那一行。
-* QQ 机器人行默认启用但**没有凭据时只待命**（日志「尚未配置 QQ 机器人。」）；接入方式是在「设置 → QQ机器人」扫码或填 AppID + AppSecret，
-  凭据存进 DSH 凭据库 / `$DSH_HOME/integrations/dsh-qq-bot`，不写进本套件或其 patch。
+* 插件页的「包含的组件」是按**行**计数的，所以套件卡片显示 **2 个**组件（会话删除 / 费用计量）。
 * `cost-lite` 行默认关闭，计费徽标是 opt-in；它的价目只按精确 `(provider, model)` 命中，未登记组合整条跳过。
 * 组件的 UI 不再共享一个浏览器产物，但 `dsh.client` 的排序只作用于单个包内部：跨组件的加载顺序由各自的 `inject` 决定。
-* 组件内部的日志前缀沿用各组件包自己的前缀（`dsh-mcp-manager(...)` 等）。
-* `@hualiong/dsh-mcp-manager` 的 `lib/` 里只有 `index.js` / `client.js` 与两个 sourcemap，没有 `lib/types/`，
-  因此它**不再对外声明类型**（`0.1.6` 起删掉了指向不存在文件的 `types` / `exports[].types`，而不是留一个坏指针）。
-  运行时不受影响（DSH Loader 只按 ESM import `lib/index.js` / `lib/client.js`）；要让 TypeScript 使用者拿到声明，
-  得先让 `scripts/build.mjs` 产出 `.d.ts`（其 `tsconfig.json` 的 `paths` 指向 DSH checkout，`tsc --emitDeclarationOnly` 目前无法直接跑通）。
+* 组件内部的日志前缀沿用各组件包自己的前缀（`dsh-session-delete(...)` 等）。

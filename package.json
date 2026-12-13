@@ -1,19 +1,14 @@
 {
   "name": "@hualiong/dsh-plugin-suite",
-  "version": "1.4.2",
-  "description": "One installable DSH bundle with four independent plugins: the MCP Manager panel (which also drives the OAuth-enabled Streamable HTTP MCP client bridge), the Session Delete UI, the QQ bot bridge, and the per-model session cost meter.",
+  "version": "2.2.0",
+  "description": "One installable DSH bundle with two independent plugins: the Session Delete UI and the per-model session cost meter.",
   "type": "module",
   "license": "MIT",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
     "dsh-bundle",
-    "mcp",
-    "mcp-manager",
-    "oauth",
     "session-delete",
-    "qq-bot",
-    "qqbot",
     "cost-lite"
   ],
   "files": [
@@ -28,9 +23,6 @@
   },
   "dependencies": {
     "@hualiong/dsh-cost-lite": "^0.2.1",
-    "@hualiong/dsh-mcp-manager": "^0.1.7",
-    "@hualiong/dsh-oauth-mcp-client": "^0.1.1",
-    "@hualiong/dsh-qq-bot": "^0.4.2",
     "@hualiong/dsh-session-delete": "^0.4.1"
   },
   "repository": {
