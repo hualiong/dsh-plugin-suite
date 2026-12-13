@@ -12,8 +12,12 @@
 # the per-model cost meter. The MCP Manager panel, its OAuth MCP client bridge
 # (@hualiong/dsh-oauth-mcp-client) and the QQ bot bridge were removed; install
 # those packages standalone to keep using them.
+#
+# Since 2.2.1 the Session Delete row keeps the package-aligned id
+# `session-delete` (the old internal codename row id `chameleon-session-delete`
+# is retired; profiles that wrote overrides for it must rename the id).
 - insert:
-    - id: chameleon-session-delete
+    - id: session-delete
       name: '@hualiong/dsh-session-delete'
     # Disabled on purpose: the cost meter is opt-in, so installing the bundle
     # does not change what a session displays. Enable it from the plugin detail

@@ -1,10 +1,10 @@
 # @hualiong/dsh-plugin-suite
 
-一个**安装单元 + 一层补丁**：本包自身不含任何代码，只声明两个原本独立的 DSH 插件（会话删除、费用计量）为依赖，并把这两行组件行插入 profile 的组合树。`2.2.0` 起剔除两个组件：**MCP 管理器（连同其 OAuth MCP 桥）与 QQ 机器人**，详见下文 `2.2.0` 的变化。
+一个**安装单元 + 一层补丁**：本包自身不含任何代码，只声明两个原本独立的 DSH 插件（会话删除、费用计量）为依赖，并把这两行组件行插入 profile 的组合树。`2.2.0` 起剔除两个组件：**MCP 管理器（连同其 OAuth MCP 桥）与 QQ 机器人**；`2.2.1` 起会话删除的行 id 对齐为 `session-delete`（旧代号 `chameleon-session-delete` 退役），详见下文对应版本的变化。
 
 | 行 id | 包 | 宿主 | 浏览器 UI |
 | --- | --- | --- | --- |
-| `chameleon-session-delete` | `@hualiong/dsh-session-delete` | `POST /__chameleon/session/delete` 及其删除链路 | 侧栏会话菜单项 + 确认弹窗 |
+| `session-delete`（`2.2.1` 起；旧行 id `chameleon-session-delete` 退役） | `@hualiong/dsh-session-delete` | `POST /__session-delete/delete` 及其删除链路 | 侧栏会话菜单项 + 确认弹窗 |
 | `cost-lite`（默认 `disabled: true`） | `@hualiong/dsh-cost-lite` | `GET /__cost-lite/usage?sessionId=…` 的计费快照 | 输入框停靠栏的会话费用徽标 + 助手消息操作行的单轮徽标 |
 
 两个组件仍然是各自独立的包、各自拥有自己的 `./client` 浏览器产物、各自的 fiber：可单独启停、删除或重排，互不影响。
@@ -82,7 +82,7 @@ profile 只依赖本包即可，**不要再单独依赖这两个包**：
 ```yaml
 # 包自带层（cordis.patch.yml）
 - insert:
-    - id: chameleon-session-delete
+    - id: session-delete
       name: '@hualiong/dsh-session-delete'
     # 默认禁用：计费是 opt-in，装套件不改变会话显示
     - id: cost-lite
@@ -120,7 +120,7 @@ DSH 读取显示元数据的方式是：先把 `${包名}/locale/en.json` 当作
 ## 单独启停 / 卸载
 
 * **停用某个组件**：在 profile patch 里给该行加/改最后一条匹配覆盖项的 `disabled: true`，或直接删掉该行
-  （`cost-lite` 默认 `disabled: true`，`chameleon-session-delete` 行默认启用）。
+  （`cost-lite` 默认 `disabled: true`，`session-delete` 行默认启用）。
 * **停用整包**：把 `@hualiong/dsh-plugin-suite` 从 `dsh.profile.bundles` 移除（依赖可保留，官方推荐的“关闭保留依赖”语义）。
   本机 desktop profile 就是这么停用原来那几个独立插件的：旧包仍在 `dependencies`，但不在 `bundles` 里。
 * **卸载**：先移出 `bundles`，再 `pnpm remove`。
@@ -131,12 +131,13 @@ DSH 读取显示元数据的方式是：先把 `${包名}/locale/en.json` 当作
 
 | 段 | 含义 | 什么时候动 |
 | --- | --- | --- |
-| `X` 首位 | 聚合形态本身 | **非大幅重构不动**。套件整个换一种组织方式（不再是「一个安装单元 + N 个组件行」）、或组件剔除对既有消费者构成 breaking 时 +1（`2.2.0` 即后者的首例） |
+| `X` 首位 | 聚合形态本身 | **非大幅重构不动**。只有套件整个换一种组织方式（不再是「一个安装单元 + N 个组件行」）才 +1；组件侧的增删、升级、行 id 变化等一律体现在 Y/Z。`2.2.0` 是为「一次剔除两个组件」做的一次性升档（历史上仅此一回，经账号主人拍板），不是可援引的先例 |
 | `Y` 中间位 | **套件包含多少个组件** | 组件增删时跟着组件数走。现在 2 个组件（会话删除、费用计量），所以首位 2 里是 `2.2.x`；加一个组件就是 `2.3.0`，减一个就是 `2.1.0` |
 | `Z` 末位 | 发包迭代 | **每次发包 +1**。任何一个组件升级、或套件自身（行、文案、依赖范围）有改动就发一版；哪怕这一次有一大堆组件一起更新，也只 +1 |
 
 所以 `1.3.3 → 1.4.0` 读作：聚合形态没变、组件从 3 个增到 4 个（新增 QQ 机器人）、所以中间位 +1。
 `1.4.2 → 2.2.0` 读作：剔除 MCP 管理器（含其 OAuth 桥）与 QQ 机器人两个组件，对仍在为这些行写 profile 覆盖的消费者是 breaking 变化，首位 +1；中间位继续按组件数 = `2`。按旧规则本该叫 `1.2.0`，但那个号曾误发撤回、被 npm 永久占用，正好由首位升档绕开。
+`2.2.0 → 2.2.1` 读作：聚合形态没变、组件数仍是 2，只是跟随上游 `@hualiong/dsh-session-delete@0.4.4` 的行 id 对齐 —— 按规则这就是一次普通发包，末位 +1。行 id 对旧覆盖项的破坏性写在本文档迁移节里，靠版本号首段表达 breaking 不是本包的规则。
 如果某次只改了文档、没有功能变化，仍然算一次发包、仍然 +1 —— 末位就是发包计数器。
 
 ## 发布（npm）
@@ -188,6 +189,18 @@ gh run watch --repo hualiong/dsh-plugin-suite $(gh run list --repo hualiong/dsh-
 命令行等价物 `npm trust github <包名> --file publish.yml --repo hualiong/<repo> --allow-publish` 也可，
 但它属于账号变更操作、**必须交互式 2FA**（bypass-2FA token 会被 npm 拒绝），只能由账号主人执行一次。
 绑定好之后**不要再配 `NPM_TOKEN` secret**，也不要把 bypass-2FA token 交给 CI。
+
+`2.2.1` 的内容变化：
+
+* **行 id 改名（跟随上游）**：`@hualiong/dsh-session-delete@0.4.4` 把行 id 与宿主端点对齐到包名
+  （`chameleon-session-delete` → `session-delete`，`POST /__chameleon/session/delete` → `POST /__session-delete/delete`）。
+  本包 `cordis.patch.yml` 同步改行 id，依赖升到 `^0.4.4`。
+* **消费者注意（breaking，按规则走末位）**：profile patch 里 `- id: chameleon-session-delete` 写的覆盖（含 `exposeAgentTools` 配置与
+  插件管理器保存的开关状态）从此匹配不到行，需改名为 `- id: session-delete`（`config` 内容照抄）；
+  详情页设置 key 也随之变为 `<bundle>#session-delete`。
+* `pnpm-workspace.yaml` 补 `@hualiong/dsh-session-delete@0.4.4` 与 `@hualiong/dsh-plugin-suite@2.2.1` 两条
+  `minimumReleaseAgeExclude`。**发布顺序**：先给组件仓库打 `v0.4.4` 发 npm → 本仓库 `pnpm install --lockfile-only`
+  把 lock 从 `0.4.1` 刷到 `0.4.4` → 再打 `v2.2.1` 触发套件发布。
 
 `2.2.0` 的内容变化：
 
@@ -312,20 +325,27 @@ suite 6 项（`cordis.patch.yml`、`package.json`、`README.md`、`LICENSE`、`l
 
 ## 从原来的独立插件迁移
 
-`2.2.0` 起，套件只再插入 `chameleon-session-delete` 与 `cost-lite` 两行；下表保留的是 1.x 时代从独立形态
+`2.2.0` 起，套件只再插入会话删除与 `cost-lite` 两行；下表保留的是 1.x 时代从独立形态
 迁入套件的映射关系，其中 `mcp-manager`、`hualiong-dsh-qq-bot` 与 OAuth 服务器行在 `2.2.0` 后**不再由套件提供**
-（组件本身照常单独安装使用）。
+（组件本身照常单独安装使用）。`2.2.1` 起会话删除的行 id 由 `chameleon-session-delete` 改为 `session-delete`。
 
 | 原行 | 新行 |
 | --- | --- |
 | `id: mcp-manager`, `name: '@hualiong/dsh-mcp-manager'` | 同名 id、同一个 `name`（现在由套件插入），profile 覆盖行只提供 `config.patchFile` |
-| `id: chameleon-session-delete`, `name: '@hualiong/dsh-session-delete'` | 同名 id、同一个 `name`（现在由套件插入，原先由该包自己的 patch 插入） |
+| `id: chameleon-session-delete`, `name: '@hualiong/dsh-session-delete'` | 同名 id、同一个 `name`（现在由套件插入，原先由该包自己的 patch 插入）；**`2.2.1` 起行 id 改为 `session-delete`**，为旧 id 写的覆盖需同步改名 |
 | `id: hualiong-dsh-qq-bot`, `name: '@hualiong/dsh-qq-bot'` | 同名 id、同一个 `name`（`1.4.0` 起由套件插入，原先由该包自己的 bundle 层插入）。已经从独立安装升级的 profile 要把 `@hualiong/dsh-qq-bot` 移出 `dsh.profile.bundles`，否则两处都会插同一个行 id |
 | `id: oauth-mcp-cloudflare`, `name: '@hualiong/dsh-oauth-mcp-client'` | 同名 id、同一个 `name`；**这一行不再由套件插入**（`1.3.1` 起）。套件只把它作为依赖装好，行本身仍由 profile 的 `insert:` 或 MCP 面板维护 —— 原来怎么写就怎么留 |
 | `id: cost-lite`, `name: '@hualiong/dsh-cost-lite'` | 同名 id、同一个 `name`（原先由该包自己的 patch 插入；套件里默认 `disabled: true`，profile 覆盖行按需打开） |
 
 ## 验证记录
 
+* **`2.2.1` 变更核验（本机，2026-12-13，未提交、未发布）**：
+  * `cordis.patch.yml`：行 id `chameleon-session-delete` → `session-delete`，其余不动；`name: '@hualiong/` 计数仍为 2，
+    workflow 门槛 `rows < 2` 无需改；YAML 解析通过。
+  * `package.json`：`version = 2.2.1`、依赖 `@hualiong/dsh-session-delete: ^0.4.4`（**0.4.4 尚未发布**，lockfile 暂留
+    `0.4.1`，按上文发布顺序刷新后再打 tag）。
+  * 上游改名核对：组件仓库 `src/{index,client}.js`、`cordis.patch.yml`、README 全部对齐，`pnpm test` 10/10 通过。
+  * 本机 desktop profile 的 `- id: chameleon-session-delete` 覆盖项已同步改为 `- id: session-delete`（`config` 原样保留）。
 * **`2.2.0` 变更核验（本机，2026-12-13，随 tag 发布）**：
   * `cordis.patch.yml` 整文件重写：只剩 `chameleon-session-delete` 与 `cost-lite`（+ `disabled: true`）两行，
     `name: '@hualiong/` 计数 = 2（workflow 门槛已同步为 `rows < 2`）；YAML 可解析。

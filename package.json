@@ -1,6 +1,6 @@
 {
   "name": "@hualiong/dsh-plugin-suite",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "One installable DSH bundle with two independent plugins: the Session Delete UI and the per-model session cost meter.",
   "type": "module",
   "license": "MIT",
@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@hualiong/dsh-cost-lite": "^0.2.1",
-    "@hualiong/dsh-session-delete": "^0.4.1"
+    "@hualiong/dsh-session-delete": "^0.4.4"
   },
   "repository": {
     "type": "git",
